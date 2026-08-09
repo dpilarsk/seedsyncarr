@@ -174,6 +174,32 @@ class TestRemoteScanner(unittest.TestCase):
             call(ANY)
         ])
 
+    def test_passes_exclude_patterns_to_remote_scan_script(self):
+        scanner = RemoteScanner(
+            remote_address="my remote address",
+            remote_username="my remote user",
+            remote_password="my password",
+            remote_port=1234,
+            remote_path_to_scan="/remote/path/to/scan",
+            local_path_to_scan_script=TestRemoteScanner.temp_scan_script,
+            remote_path_to_scan_script="/remote/path/to/scan/script",
+            exclude_patterns=["@eaDir", "*.tmp", "name with spaces"]
+        )
+        self.mock_ssh.shell.side_effect = [
+            b"",  # md5sum, so scanfs is installed
+            json.dumps([]).encode(),  # scanfs JSON output
+            b"",  # df capacity lookup
+        ]
+
+        scanner.scan()
+
+        command = self.mock_ssh.shell.call_args_list[1].args[0]
+        self.assertEqual(
+            "/remote/path/to/scan/script --exclude @eaDir --exclude '*.tmp' "
+            "--exclude 'name with spaces' /remote/path/to/scan",
+            command
+        )
+
     def test_skips_install_on_md5sum_match(self):
         scanner = RemoteScanner(
             remote_address="my remote address",

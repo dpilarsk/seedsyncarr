@@ -1,6 +1,6 @@
 import queue
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from controller.scan.active_scanner import ActiveScanner
 from system import SystemScannerError, SystemFile
@@ -74,3 +74,11 @@ class TestActiveScanner(unittest.TestCase):
         self.assertEqual([], files)
         self.assertIsNone(total)
         self.assertIsNone(used)
+
+    def test_init_configures_exclude_patterns(self):
+        ActiveScanner("/local/path", exclude_patterns=["@eaDir", "*.tmp"])
+
+        self.mock_scanner.add_exclude_pattern.assert_has_calls([
+            call("@eaDir"),
+            call("*.tmp"),
+        ])

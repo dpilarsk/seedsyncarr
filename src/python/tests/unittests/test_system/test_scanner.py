@@ -309,6 +309,29 @@ class TestSystemScanner(unittest.TestCase):
         self.assertEqual(512+7, ba.size)
         self.assertEqual(1234, c.size)
 
+    def test_exclude_pattern_omits_matching_directories_at_every_depth(self):
+        my_mkdir("release")
+        my_touch(100, "release", "movie.mkv")
+        my_mkdir("release", "@eaDir")
+        my_touch(200, "release", "@eaDir", "metadata")
+        my_touch(300, "ignore.tmp")
+
+        scanner = SystemScanner(TestSystemScanner.temp_dir)
+        scanner.add_exclude_pattern("@eaDir")
+        scanner.add_exclude_pattern("*.tmp")
+
+        files = scanner.scan()
+
+        self.assertEqual(1, len(files))
+        release = files[0]
+        self.assertEqual("release", release.name)
+        self.assertEqual(100, release.size)
+        self.assertEqual(["movie.mkv"], [child.name for child in release.children])
+
+        with self.assertRaises(SystemScannerError) as error:
+            scanner.scan_single("ignore.tmp")
+        self.assertIn("Path is excluded", str(error.exception))
+
     def test_lftp_status_file_size(self):
         self.setup_default_tree()
         scanner = SystemScanner(TestSystemScanner.temp_dir)

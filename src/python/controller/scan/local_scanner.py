@@ -1,6 +1,6 @@
 import logging
 import shutil
-from typing import List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 from .scanner_process import IScanner, ScannerError
 from common import overrides, Localization, Constants
@@ -10,11 +10,16 @@ class LocalScanner(IScanner):
     """
     Scanner implementation to scan the local filesystem
     """
-    def __init__(self, local_path: str, use_temp_file: bool):
+    def __init__(self,
+                 local_path: str,
+                 use_temp_file: bool,
+                 exclude_patterns: Iterable[str] = ()):
         self.__local_path = local_path
         self.__scanner = SystemScanner(local_path)
         if use_temp_file:
             self.__scanner.set_lftp_temp_suffix(Constants.LFTP_TEMP_FILE_SUFFIX)
+        for pattern in exclude_patterns:
+            self.__scanner.add_exclude_pattern(pattern)
         self.logger = logging.getLogger("LocalScanner")
 
     @overrides(IScanner)

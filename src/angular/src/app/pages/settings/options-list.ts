@@ -93,6 +93,12 @@ export const OPTIONS_CONTEXT_DISCOVERY: IOptionsContext = {
             valuePath: ["controller", "interval_ms_downloading_scan"],
             description: "How often the downloading information is updated"
         },
+        {
+            type: OptionType.Text,
+            label: "Excluded File Patterns",
+            valuePath: ["lftp", "exclude_patterns"],
+            description: "Comma-separated file or directory name patterns to ignore (e.g. @eaDir, *.tmp)"
+        },
     ]
 };
 

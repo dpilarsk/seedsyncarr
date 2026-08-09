@@ -27,6 +27,7 @@ class TestSerializeConfig(unittest.TestCase):
         config.lftp.num_max_connections_per_root_file = 2
         config.lftp.num_max_connections_per_dir_file = 3
         config.lftp.num_max_total_connections = 4
+        config.lftp.exclude_patterns = "@eaDir,*.tmp"
         out = SerializeConfig.config(config)
         out_dict = json.loads(out)
         self.assertIn("lftp", out_dict)
@@ -43,6 +44,7 @@ class TestSerializeConfig(unittest.TestCase):
         self.assertEqual(2, out_dict["lftp"]["num_max_connections_per_root_file"])
         self.assertEqual(3, out_dict["lftp"]["num_max_connections_per_dir_file"])
         self.assertEqual(4, out_dict["lftp"]["num_max_total_connections"])
+        self.assertEqual("@eaDir,*.tmp", out_dict["lftp"]["exclude_patterns"])
 
     def test_section_controller(self):
         config = Config()

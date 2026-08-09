@@ -108,8 +108,11 @@ class ConfigHandler(IHandler):
         if not isinstance(section, str) or not section or not isinstance(key, str) or not key:
             return HTTPResponse(body="Invalid request body", status=400)
 
-        # D-06: missing-or-empty value is 400 (was 404 route-miss under GET regex)
-        if value is None or str(value) == "":
+        # D-06: missing-or-empty value is 400 (was 404 route-miss under GET regex).
+        # An empty exclusion list is meaningful: it clears all scan exclusions.
+        if value is None or (
+                str(value) == "" and (section, key) != ("lftp", "exclude_patterns")
+        ):
             return HTTPResponse(body="Invalid request body", status=400)
 
         value_str = str(value)

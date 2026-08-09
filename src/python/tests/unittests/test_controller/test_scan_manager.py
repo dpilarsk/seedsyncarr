@@ -23,6 +23,7 @@ class TestScanManager(unittest.TestCase):
         self.mock_context.config.lftp.remote_port = 22
         self.mock_context.config.lftp.remote_path = "/remote/path"
         self.mock_context.config.lftp.remote_path_to_scan_script = "/usr/bin/scanfs"
+        self.mock_context.config.lftp.exclude_patterns = "@eaDir, *.tmp"
         self.mock_context.args.local_path_to_scanfs = "/local/bin/scanfs"
         self.mock_context.config.controller.interval_ms_downloading_scan = 500
         self.mock_context.config.controller.interval_ms_local_scan = 30000
@@ -41,12 +42,19 @@ class TestScanManager(unittest.TestCase):
         manager = ScanManager(self.mock_context, self.mock_mp_logger)  # noqa: F841
 
         # Verify scanners were created with correct arguments
-        mock_active_scanner.assert_called_once_with("/local/path")
+        mock_active_scanner.assert_called_once_with(
+            "/local/path",
+            exclude_patterns=["@eaDir", "*.tmp"]
+        )
         mock_local_scanner.assert_called_once_with(
             local_path="/local/path",
-            use_temp_file=False
+            use_temp_file=False,
+            exclude_patterns=["@eaDir", "*.tmp"]
         )
-        mock_remote_scanner.assert_called_once()
+        self.assertEqual(
+            ["@eaDir", "*.tmp"],
+            mock_remote_scanner.call_args.kwargs["exclude_patterns"]
+        )
 
         # Verify scanner processes were created (3 total)
         self.assertEqual(mock_scanner_process.call_count, 3)

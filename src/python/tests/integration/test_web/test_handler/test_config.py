@@ -81,6 +81,15 @@ class TestConfigHandler(BaseTestWebApp):
         self.assertEqual(200, resp.status_int)
         self.assertEqual("/home/remoteuser/files", self.context.config.lftp.remote_path)
 
+    def test_set_exclude_patterns_can_be_cleared(self):
+        self.context.config.lftp.exclude_patterns = "@eaDir,*.tmp"
+        resp = self.test_app.post_json(
+            "/server/config/set",
+            {"section": "lftp", "key": "exclude_patterns", "value": ""}
+        )
+        self.assertEqual(200, resp.status_int)
+        self.assertEqual("", self.context.config.lftp.exclude_patterns)
+
     def test_set_missing_section(self):
         self.assertFalse(self.context.config.has_section("bad_section"))
         resp = self.test_app.post_json(

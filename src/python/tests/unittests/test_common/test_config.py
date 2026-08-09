@@ -346,6 +346,7 @@ class TestConfig(unittest.TestCase):
                 "num_max_parallel_downloads": "2", "num_max_parallel_files_per_download": "3",
                 "num_max_connections_per_root_file": "4", "num_max_connections_per_dir_file": "5",
                 "num_max_total_connections": "6", "use_temp_file": "False", "rate_limit": "0",
+                "exclude_patterns": "",
             },
             "Controller": {
                 "interval_ms_remote_scan": "30000", "interval_ms_local_scan": "10000",
@@ -409,6 +410,7 @@ class TestConfig(unittest.TestCase):
                 "num_max_parallel_downloads": "2", "num_max_parallel_files_per_download": "3",
                 "num_max_connections_per_root_file": "4", "num_max_connections_per_dir_file": "5",
                 "num_max_total_connections": "6", "use_temp_file": "False", "rate_limit": "0",
+                "exclude_patterns": "",
             },
             "Controller": {
                 "interval_ms_remote_scan": "30000", "interval_ms_local_scan": "10000",
@@ -438,7 +440,8 @@ class TestConfig(unittest.TestCase):
             "num_max_connections_per_dir_file": "6",
             "num_max_total_connections": "7",
             "use_temp_file": "True",
-            "rate_limit": "0"
+            "rate_limit": "0",
+            "exclude_patterns": "@eaDir,*.tmp"
         }
         lftp = Config.Lftp.from_dict(good_dict)
         self.assertEqual("remote.server.com", lftp.remote_address)
@@ -456,6 +459,7 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(7, lftp.num_max_total_connections)
         self.assertEqual(True, lftp.use_temp_file)
         self.assertEqual(0, lftp.rate_limit)
+        self.assertEqual("@eaDir,*.tmp", lftp.exclude_patterns)
 
         # rate_limit with positive value
         good_dict_throttled = dict(good_dict)
@@ -482,6 +486,13 @@ class TestConfig(unittest.TestCase):
                               "use_temp_file",
                               "rate_limit"
                           })
+
+        # An empty string intentionally disables all scan exclusions, but the
+        # setting itself remains mandatory in a complete Lftp section.
+        self.__check_missing_error(Config.Lftp, good_dict, "exclude_patterns")
+        empty_patterns_dict = dict(good_dict)
+        empty_patterns_dict["exclude_patterns"] = ""
+        self.assertEqual("", Config.Lftp.from_dict(empty_patterns_dict).exclude_patterns)
 
         # bad values
         self.check_bad_value_error(Config.Lftp, good_dict, "remote_port", "-1")
@@ -649,6 +660,8 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(False, config.lftp.use_temp_file)
         # Backward compatibility: rate_limit defaults to 0 when missing from INI
         self.assertEqual(0, config.lftp.rate_limit)
+        # Backward compatibility: scan exclusions default to an empty list.
+        self.assertEqual("", config.lftp.exclude_patterns)
 
         self.assertEqual(30000, config.controller.interval_ms_remote_scan)
         self.assertEqual(10000, config.controller.interval_ms_local_scan)
@@ -701,6 +714,7 @@ class TestConfig(unittest.TestCase):
         config.lftp.num_max_total_connections = 4
         config.lftp.use_temp_file = True
         config.lftp.rate_limit = 0
+        config.lftp.exclude_patterns = "@eaDir,*.tmp"
         config.controller.interval_ms_remote_scan = 1234
         config.controller.interval_ms_local_scan = 5678
         config.controller.interval_ms_downloading_scan = 9012
@@ -751,6 +765,7 @@ class TestConfig(unittest.TestCase):
         num_max_total_connections = 4
         use_temp_file = True
         rate_limit = 0
+        exclude_patterns = @eaDir,*.tmp
 
         [Controller]
         interval_ms_remote_scan = 1234

@@ -30,6 +30,7 @@ SeedSyncarr stores its configuration in `~/.seedsyncarr/settings.cfg` (INI forma
 | `num_max_connections_per_dir_file` | int | LFTP connections per directory-level file (must be > 0) |
 | `num_max_total_connections` | int | Total maximum LFTP connections. Set to 0 for unlimited. |
 | `use_temp_file` | bool | Use `.lftp` temporary files during download |
+| `exclude_patterns` | string | Comma-separated file or directory name patterns to omit from remote/local scans and progress checks. Patterns apply at every directory depth; for example: `@eaDir,.DS_Store,*.tmp`. This does not change LFTP mirror transfer rules. |
 
 ## [Controller]
 

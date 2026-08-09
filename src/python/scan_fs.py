@@ -12,6 +12,8 @@ if __name__ == "__main__":
     parser.add_argument("path", help="Path of the root directory to scan")
     parser.add_argument("-e", "--exclude-hidden", action="store_true", default=False,
                         help="Exclude hidden files")
+    parser.add_argument("-x", "--exclude", action="append", default=[], metavar="PATTERN",
+                        help="Exclude file or directory names matching PATTERN; may be repeated")
     parser.add_argument("-H", "--human-readable", action="store_true", default=False,
                         help="Human readable output")
     args = parser.parse_args()
@@ -19,6 +21,8 @@ if __name__ == "__main__":
     scanner = SystemScanner(args.path)
     if args.exclude_hidden:
         scanner.add_exclude_prefix(".")
+    for pattern in args.exclude:
+        scanner.add_exclude_pattern(pattern)
     try:
         root_files = scanner.scan()
     except SystemScannerError as e:

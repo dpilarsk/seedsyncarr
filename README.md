@@ -118,6 +118,7 @@ Key configuration areas in **Settings**:
 
 - **Remote Server** — SSH host, port, username, and path to sync from
 - **Local Path** — where files are downloaded to on your local machine
+- **File Discovery** — scan intervals and file patterns to ignore, such as Synology's `@eaDir`
 - **Sonarr / Radarr** — webhook URLs and API keys for automated media imports
 - **AutoQueue** — define patterns to automatically queue matching files for sync
 

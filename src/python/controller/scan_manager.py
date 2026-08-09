@@ -41,12 +41,17 @@ class ScanManager:
 
         # Decide the password here
         password = context.config.lftp.remote_password if not context.config.lftp.use_ssh_key else None
+        exclude_patterns = self._parse_exclude_patterns(context.config.lftp.exclude_patterns)
 
         # Create the scanners
-        self.__active_scanner = ActiveScanner(context.config.lftp.local_path)
+        self.__active_scanner = ActiveScanner(
+            context.config.lftp.local_path,
+            exclude_patterns=exclude_patterns
+        )
         self.__local_scanner = LocalScanner(
             local_path=context.config.lftp.local_path,
-            use_temp_file=context.config.lftp.use_temp_file
+            use_temp_file=context.config.lftp.use_temp_file,
+            exclude_patterns=exclude_patterns
         )
         self.__remote_scanner = RemoteScanner(
             remote_address=context.config.lftp.remote_address,
@@ -55,7 +60,8 @@ class ScanManager:
             remote_port=context.config.lftp.remote_port,
             remote_path_to_scan=context.config.lftp.remote_path,
             local_path_to_scan_script=context.args.local_path_to_scanfs,
-            remote_path_to_scan_script=context.config.lftp.remote_path_to_scan_script
+            remote_path_to_scan_script=context.config.lftp.remote_path_to_scan_script,
+            exclude_patterns=exclude_patterns
         )
 
         # Create the scanner processes
@@ -79,6 +85,11 @@ class ScanManager:
         self.__remote_scan_process.set_multiprocessing_logger(mp_logger)
 
         self.__started = False
+
+    @staticmethod
+    def _parse_exclude_patterns(value: Optional[str]) -> List[str]:
+        """Return non-empty, comma-separated scan exclusion patterns."""
+        return [pattern.strip() for pattern in (value or "").split(",") if pattern.strip()]
 
     def start(self) -> None:
         """

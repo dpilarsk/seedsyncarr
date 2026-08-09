@@ -32,6 +32,7 @@ num_max_connections_per_root_file = 4
 num_max_connections_per_dir_file = 4
 num_max_total_connections = 16
 use_temp_file = False
+exclude_patterns =
 
 [Controller]
 interval_ms_remote_scan = 30000
@@ -102,6 +103,7 @@ Settings marked **Required** contain the placeholder value `<replace me>` by def
 | `num_max_connections_per_dir_file` | Optional | `4` | Maximum LFTP connections per file inside a directory transfer. Must be ≥ 1. |
 | `num_max_total_connections` | Optional | `16` | Hard cap on total simultaneous LFTP connections. `0` means unlimited. |
 | `use_temp_file` | Optional | `False` | Download files to a `.lftp` temporary name and rename on completion. |
+| `exclude_patterns` | Optional | _(empty)_ | Comma-separated file or directory name patterns to omit from remote/local scans and progress checks at every depth. For Synology metadata, use `@eaDir`; other examples include `.DS_Store` and `*.tmp`. This does not change LFTP mirror transfer rules. |
 
 ### [Controller]
 
@@ -201,6 +203,7 @@ The following flags are passed to `seedsyncarr` (or `python seedsyncarr.py`) at 
 | `lftp.num_max_connections_per_dir_file` | `4` | `seedsyncarr.py` `_create_default_config()` |
 | `lftp.num_max_total_connections` | `16` | `seedsyncarr.py` `_create_default_config()` |
 | `lftp.use_temp_file` | `False` | `seedsyncarr.py` `_create_default_config()` |
+| `lftp.exclude_patterns` | _(empty string)_ | `seedsyncarr.py` `_create_default_config()` |
 | `lftp.local_path` | `/downloads/` (Docker image only) | `setup_default_config.sh` |
 | `controller.interval_ms_remote_scan` | `30000` | `seedsyncarr.py` `_create_default_config()` |
 | `controller.interval_ms_local_scan` | `10000` | `seedsyncarr.py` `_create_default_config()` |

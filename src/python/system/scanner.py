@@ -1,5 +1,6 @@
 import os
 import re
+import fnmatch
 from typing import List
 from datetime import datetime
 
@@ -39,6 +40,7 @@ class SystemScanner:
         self.path_to_scan = path_to_scan
         self.exclude_prefixes = []
         self.exclude_suffixes = [SystemScanner.__LFTP_STATUS_FILE_SUFFIX]
+        self.exclude_patterns = []
         self.__lftp_temp_file_suffix = None
 
     def add_exclude_prefix(self, prefix: str):
@@ -52,6 +54,15 @@ class SystemScanner:
         Exclude files that end with the given suffix
         """
         self.exclude_suffixes.append(suffix)
+
+    def add_exclude_pattern(self, pattern: str):
+        """Exclude entries whose name matches a shell-style pattern.
+
+        Patterns are matched against each file or directory name, at every
+        depth of the scanned tree.  Excluding a directory therefore excludes
+        both the directory and all of its descendants.
+        """
+        self.exclude_patterns.append(pattern)
 
     def set_lftp_temp_suffix(self, suffix: str):
         """
@@ -77,6 +88,9 @@ class SystemScanner:
         """
         Scan a single file/dir
         """
+        if self.__is_excluded(name):
+            raise SystemScannerError("Path is excluded: {}".format(name))
+
         path = os.path.join(self.path_to_scan, name)
         temp_path = (path + self.__lftp_temp_file_suffix) if self.__lftp_temp_file_suffix else None
 
@@ -161,14 +175,7 @@ class SystemScanner:
         # Files may get deleted while scanning, ignore the error
         for entry in os.scandir(path):
             # Skip excluded entries
-            skip = False
-            for prefix in self.exclude_prefixes:
-                if entry.name.startswith(prefix):
-                    skip = True
-            for suffix in self.exclude_suffixes:
-                if entry.name.endswith(suffix):
-                    skip = True
-            if skip:
+            if self.__is_excluded(entry.name):
                 continue
 
             try:
@@ -178,6 +185,13 @@ class SystemScanner:
             children.append(sys_file)
         children.sort(key=lambda fl: fl.name)
         return children
+
+    def __is_excluded(self, name: str) -> bool:
+        return (
+            any(name.startswith(prefix) for prefix in self.exclude_prefixes) or
+            any(name.endswith(suffix) for suffix in self.exclude_suffixes) or
+            any(fnmatch.fnmatchcase(name, pattern) for pattern in self.exclude_patterns)
+        )
 
     @staticmethod
     def _lftp_status_file_size(status: str) -> int:

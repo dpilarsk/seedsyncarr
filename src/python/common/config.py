@@ -275,6 +275,7 @@ class Config(Persist):
         num_max_total_connections = PROP("num_max_total_connections", Checkers.int_non_negative, Converters.int)
         use_temp_file = PROP("use_temp_file", Checkers.null, Converters.bool)
         rate_limit = PROP("rate_limit", Checkers.int_non_negative, Converters.int)
+        exclude_patterns = PROP("exclude_patterns", Checkers.null, Converters.null)
 
         def __init__(self):
             super().__init__()
@@ -293,6 +294,7 @@ class Config(Persist):
             self.num_max_total_connections = None
             self.use_temp_file = None
             self.rate_limit = None
+            self.exclude_patterns = None
 
     class Controller(IC):
         interval_ms_remote_scan = PROP("interval_ms_remote_scan", Checkers.int_positive, Converters.int)
@@ -546,6 +548,10 @@ class Config(Persist):
         # Backward compatibility: rate_limit added for e2e throttling — default 0 (unlimited)
         if "rate_limit" not in lftp_dict:
             lftp_dict["rate_limit"] = "0"
+        # Backward compatibility: exclude_patterns applies only to scanner results.
+        # Existing installations retain their current behavior until configured.
+        if "exclude_patterns" not in lftp_dict:
+            lftp_dict["exclude_patterns"] = ""
         config.lftp = Config.Lftp.from_dict(lftp_dict)
         config.controller = Config.Controller.from_dict(Config._check_section(config_dict, "Controller"))
         config.web = Config.Web.from_dict(Config._check_section(config_dict, "Web"))

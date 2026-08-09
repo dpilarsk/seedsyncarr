@@ -1,6 +1,6 @@
 import logging
 import json
-from typing import Callable, List, Optional, Tuple, Union
+from typing import Callable, Iterable, List, Optional, Tuple, Union
 import os
 import hashlib
 import shlex
@@ -111,11 +111,13 @@ class RemoteScanner(IScanner):
                  remote_port: int,
                  remote_path_to_scan: str,
                  local_path_to_scan_script: str,
-                 remote_path_to_scan_script: str):
+                 remote_path_to_scan_script: str,
+                 exclude_patterns: Iterable[str] = ()):
         self.logger = logging.getLogger("RemoteScanner")
         self.__remote_path_to_scan = remote_path_to_scan
         self.__local_path_to_scan_script = local_path_to_scan_script
         self.__remote_path_to_scan_script = remote_path_to_scan_script
+        self.__exclude_patterns = list(exclude_patterns)
         self.__ssh = Sshcp(host=remote_address,
                            port=remote_port,
                            user=remote_username,
@@ -232,10 +234,14 @@ class RemoteScanner(IScanner):
             self.__install_done = True
 
         try:
+            command_parts = [self.__remote_path_to_scan_script]
+            for pattern in self.__exclude_patterns:
+                command_parts.extend(["--exclude", pattern])
+            command_parts.append(self.__remote_path_to_scan)
             out = self.__ssh_call_with_name_resolution_retry(
-                lambda: self.__ssh.shell("{} {}".format(
-                    shlex.quote(self.__remote_path_to_scan_script),
-                    shlex.quote(self.__remote_path_to_scan))),
+                lambda: self.__ssh.shell(" ".join(
+                    shlex.quote(part) for part in command_parts
+                )),
                 "main scan"
             )
         except SshcpError as e:

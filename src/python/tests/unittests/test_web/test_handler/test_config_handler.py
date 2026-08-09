@@ -106,6 +106,17 @@ class TestConfigHandlerSet(unittest.TestCase):
             self.handler._ConfigHandler__handle_set_config()
         mock_inner.set_property.assert_called_once_with("remote_path", "/remote/path/to/dir")
 
+    def test_set_empty_exclude_patterns_clears_exclusions(self):
+        self.mock_config.has_section.return_value = True
+        mock_inner = MagicMock()
+        mock_inner.has_property.return_value = True
+        self.mock_config.lftp = mock_inner
+        with patch('web.handler.config.bottle') as mock_bottle:
+            mock_bottle.request.json = {"section": "lftp", "key": "exclude_patterns", "value": ""}
+            response = self.handler._ConfigHandler__handle_set_config()
+        self.assertEqual(200, response.status_code)
+        mock_inner.set_property.assert_called_once_with("exclude_patterns", "")
+
     def test_set_none_body_returns_400(self):
         # D-07: wrong/absent content-type → bottle.request.json returns None → 400
         with patch('web.handler.config.bottle') as mock_bottle:

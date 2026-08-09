@@ -34,6 +34,7 @@ interface ILftp {
     num_max_connections_per_dir_file: number;
     num_max_total_connections: number;
     use_temp_file: boolean;
+    exclude_patterns: string;
 }
 const DefaultLftp: ILftp = {
     remote_address: "",
@@ -50,6 +51,7 @@ const DefaultLftp: ILftp = {
     num_max_connections_per_dir_file: 0,
     num_max_total_connections: 0,
     use_temp_file: false,
+    exclude_patterns: "",
 };
 const LftpRecord = Record(DefaultLftp);
 
