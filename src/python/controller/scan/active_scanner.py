@@ -15,9 +15,7 @@ class ActiveScanner(IScanner):
     methods are called by different processes.
     """
     def __init__(self, local_path: str, exclude_patterns: Iterable[str] = ()):
-        self.__scanner = SystemScanner(local_path)
-        for pattern in exclude_patterns:
-            self.__scanner.add_exclude_pattern(pattern)
+        self.__scanner = SystemScanner(local_path, exclude_patterns=exclude_patterns)
         self.__active_files_queue = multiprocessing.Queue()
         self.__active_files = []  # latest state
         self.logger = logging.getLogger(self.__class__.__name__)

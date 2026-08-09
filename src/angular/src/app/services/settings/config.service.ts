@@ -46,12 +46,13 @@ export class ConfigService extends BaseWebService implements OnDestroy {
     public set(section: string, option: string, value: string | number | boolean): Observable<WebReaction> {
         const valueStr = String(value);
         const currentConfig = this._config.getValue();
+        const allowsBlankValue = section === "lftp" && option === "exclude_patterns";
         if (!currentConfig || !currentConfig.has(section as keyof IConfig) ||
             !(currentConfig.get(section as keyof IConfig) as unknown as {has: (key: string) => boolean}).has(option)) {
             return new Observable<WebReaction>(observer => {
                 observer.next(new WebReaction(false, null, `Config has no option named ${section}.${option}`));
             });
-        } else if (valueStr.length === 0) {
+        } else if (valueStr.length === 0 && !allowsBlankValue) {
             return new Observable<WebReaction>(observer => {
                 observer.next(new WebReaction(
                     false, null, Localization.Notification.CONFIG_VALUE_BLANK(section, option))

@@ -1,4 +1,6 @@
 import logging
+import os
+import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -104,6 +106,35 @@ class TestLocalScannerCapacityCollection(unittest.TestCase):
         # Same object returned by the stubbed SystemScanner both times.
         self.assertIs(self.sample_files, files_fail)
         self.assertIs(self.sample_files, files_ok)
+
+    @patch("controller.scan.local_scanner.SystemScanner")
+    def test_init_passes_exclude_patterns_to_system_scanner(self, mock_system_scanner):
+        LocalScanner(
+            local_path="/mock/local/path",
+            use_temp_file=False,
+            exclude_patterns=["@eaDir", "*.tmp"]
+        )
+
+        mock_system_scanner.assert_called_once_with(
+            "/mock/local/path", exclude_patterns=["@eaDir", "*.tmp"]
+        )
+
+
+class TestLocalScannerExclusions(unittest.TestCase):
+    def test_excludes_lftp_temp_file_by_logical_name(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with open(os.path.join(temp_dir, "ignore.tmp.lftp"), "wb") as file:
+                file.write(b"content")
+
+            scanner = LocalScanner(
+                local_path=temp_dir,
+                use_temp_file=True,
+                exclude_patterns=["*.tmp"]
+            )
+
+            files, _, _ = scanner.scan()
+
+        self.assertEqual([], files)
 
 
 if __name__ == "__main__":

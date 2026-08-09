@@ -316,9 +316,10 @@ class TestSystemScanner(unittest.TestCase):
         my_touch(200, "release", "@eaDir", "metadata")
         my_touch(300, "ignore.tmp")
 
-        scanner = SystemScanner(TestSystemScanner.temp_dir)
-        scanner.add_exclude_pattern("@eaDir")
-        scanner.add_exclude_pattern("*.tmp")
+        scanner = SystemScanner(
+            TestSystemScanner.temp_dir,
+            exclude_patterns=["@eaDir", "*.tmp"]
+        )
 
         files = scanner.scan()
 
@@ -331,6 +332,37 @@ class TestSystemScanner(unittest.TestCase):
         with self.assertRaises(SystemScannerError) as error:
             scanner.scan_single("ignore.tmp")
         self.assertIn("Path is excluded", str(error.exception))
+
+    def test_exclude_pattern_matches_logical_lftp_temp_file_name(self):
+        my_touch(100, "ignore.tmp.lftp")
+        my_touch(200, ".lftp")
+
+        scanner = SystemScanner(
+            TestSystemScanner.temp_dir,
+            exclude_patterns=["*.tmp"]
+        )
+        scanner.set_lftp_temp_suffix(".lftp")
+
+        files = scanner.scan()
+
+        self.assertEqual([".lftp"], [file.name for file in files])
+        self.assertEqual(200, files[0].size)
+        with self.assertRaises(SystemScannerError) as error:
+            scanner.scan_single("ignore.tmp")
+        self.assertIn("Path is excluded", str(error.exception))
+
+        # Prefix exclusions retain their historical matching against the
+        # physical name, including an entry named exactly as the temp suffix.
+        scanner.add_exclude_prefix(".")
+        self.assertEqual([], scanner.scan())
+
+        suffix_scanner = SystemScanner(
+            TestSystemScanner.temp_dir,
+            exclude_patterns=["*.tmp"]
+        )
+        suffix_scanner.set_lftp_temp_suffix(".lftp")
+        suffix_scanner.add_exclude_suffix(".lftp")
+        self.assertEqual([], suffix_scanner.scan())
 
     def test_lftp_status_file_size(self):
         self.setup_default_tree()

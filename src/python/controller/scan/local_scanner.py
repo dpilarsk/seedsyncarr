@@ -15,11 +15,9 @@ class LocalScanner(IScanner):
                  use_temp_file: bool,
                  exclude_patterns: Iterable[str] = ()):
         self.__local_path = local_path
-        self.__scanner = SystemScanner(local_path)
+        self.__scanner = SystemScanner(local_path, exclude_patterns=exclude_patterns)
         if use_temp_file:
             self.__scanner.set_lftp_temp_suffix(Constants.LFTP_TEMP_FILE_SUFFIX)
-        for pattern in exclude_patterns:
-            self.__scanner.add_exclude_pattern(pattern)
         self.logger = logging.getLogger("LocalScanner")
 
     @overrides(IScanner)

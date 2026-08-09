@@ -262,7 +262,7 @@ describe("Testing config service", () => {
         expect(configSubscriberIndex).toBe(1);
     });
 
-    it("should return error on empty value", () => {
+    it("should return error on an empty value for another option", () => {
         // first connect
         httpMock.expectOne("/server/config/get").flush("{}");
 
@@ -276,6 +276,32 @@ describe("Testing config service", () => {
         });
 
         expect(configSubscriberIndex).toBe(1);
+    });
+
+    it("should clear exclude patterns and update the config store", () => {
+        const configJson = {lftp: {exclude_patterns: "@eaDir,*.tmp"}};
+        httpMock.expectOne("/server/config/get").flush(configJson);
+
+        const configExpected = [
+            new Config({lftp: {exclude_patterns: "@eaDir,*.tmp"} as Config["lftp"]}),
+            new Config({lftp: {exclude_patterns: ""} as Config["lftp"]})
+        ];
+        let configSubscriberIndex = 0;
+        configService.config.subscribe({
+            next: config => {
+                expect(Immutable.is(config, configExpected[configSubscriberIndex++])).toBe(true);
+            }
+        });
+
+        configService.set("lftp", "exclude_patterns", "").subscribe({
+            next: reaction => expect(reaction.success).toBe(true)
+        });
+
+        const req = httpMock.expectOne(r => r.method === "POST" && r.url === "/server/config/set");
+        expect(req.request.body).toEqual({section: "lftp", key: "exclude_patterns", value: ""});
+        req.flush("{}");
+
+        expect(configSubscriberIndex).toBe(2);
     });
 
     it("should send updated config on a successful set", () => {

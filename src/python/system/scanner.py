@@ -1,7 +1,7 @@
 import os
 import re
 import fnmatch
-from typing import List
+from typing import Iterable, List
 from datetime import datetime
 
 from common import AppError
@@ -33,14 +33,15 @@ class SystemScanner:
     """
     __LFTP_STATUS_FILE_SUFFIX = ".lftp-pget-status"
 
-    def __init__(self, path_to_scan: str):
+    def __init__(self, path_to_scan: str, exclude_patterns: Iterable[str] = ()):
         """
         :param path_to_scan: path to file or directory to scan
+        :param exclude_patterns: shell-style patterns for entry names to exclude
         """
         self.path_to_scan = path_to_scan
         self.exclude_prefixes = []
         self.exclude_suffixes = [SystemScanner.__LFTP_STATUS_FILE_SUFFIX]
-        self.exclude_patterns = []
+        self.exclude_patterns = list(exclude_patterns)
         self.__lftp_temp_file_suffix = None
 
     def add_exclude_prefix(self, prefix: str):
@@ -88,9 +89,6 @@ class SystemScanner:
         """
         Scan a single file/dir
         """
-        if self.__is_excluded(name):
-            raise SystemScannerError("Path is excluded: {}".format(name))
-
         path = os.path.join(self.path_to_scan, name)
         temp_path = (path + self.__lftp_temp_file_suffix) if self.__lftp_temp_file_suffix else None
 
@@ -103,14 +101,16 @@ class SystemScanner:
         else:
             raise SystemScannerError("Path does not exist: {}".format(path))
 
-        return self.__create_system_file(
-            PseudoDirEntry(
-                name=name,
-                path=path,
-                is_dir=os.path.isdir(path),
-                stat=os.stat(path)
-            )
+        entry = PseudoDirEntry(
+            name=name,
+            path=path,
+            is_dir=os.path.isdir(path),
+            stat=os.stat(path)
         )
+        if self.__is_excluded(name, normalize_lftp_temp_name=not entry.is_dir()):
+            raise SystemScannerError("Path is excluded: {}".format(name))
+
+        return self.__create_system_file(entry)
 
     def __create_system_file(self, entry) -> SystemFile:
         """
@@ -153,10 +153,7 @@ class SystemScanner:
                     file_size = SystemScanner._lftp_status_file_size(f.read())
             # Check to see if this is a lftp temp file, and if so, use the real name
             file_name = entry.name.encode('utf-8', 'surrogateescape').decode('utf-8', 'replace')
-            if self.__lftp_temp_file_suffix is not None and \
-                    file_name != self.__lftp_temp_file_suffix and \
-                    file_name.endswith(self.__lftp_temp_file_suffix):
-                file_name = file_name[:-len(self.__lftp_temp_file_suffix)]
+            file_name = self.__normalize_lftp_temp_name(file_name)
             time_created = None
             try:
                 time_created = datetime.fromtimestamp(entry.stat().st_birthtime)
@@ -174,11 +171,14 @@ class SystemScanner:
         children = []
         # Files may get deleted while scanning, ignore the error
         for entry in os.scandir(path):
-            # Skip excluded entries
-            if self.__is_excluded(entry.name):
-                continue
-
             try:
+                # Prefix and suffix exclusions retain their historical
+                # physical-name matching. Patterns also match the logical
+                # name of an LFTP temp file, which is what callers see.
+                if self.__is_excluded(
+                        entry.name,
+                        normalize_lftp_temp_name=not entry.is_dir()):
+                    continue
                 sys_file = self.__create_system_file(entry)
             except FileNotFoundError:
                 continue
@@ -186,12 +186,29 @@ class SystemScanner:
         children.sort(key=lambda fl: fl.name)
         return children
 
-    def __is_excluded(self, name: str) -> bool:
+    def __is_excluded(self, name: str, normalize_lftp_temp_name: bool = False) -> bool:
+        pattern_names = [name]
+        if normalize_lftp_temp_name:
+            logical_name = self.__normalize_lftp_temp_name(name)
+            if logical_name != name:
+                pattern_names.append(logical_name)
+
         return (
             any(name.startswith(prefix) for prefix in self.exclude_prefixes) or
             any(name.endswith(suffix) for suffix in self.exclude_suffixes) or
-            any(fnmatch.fnmatchcase(name, pattern) for pattern in self.exclude_patterns)
+            any(
+                fnmatch.fnmatchcase(pattern_name, pattern)
+                for pattern_name in pattern_names
+                for pattern in self.exclude_patterns
+            )
         )
+
+    def __normalize_lftp_temp_name(self, name: str) -> str:
+        if self.__lftp_temp_file_suffix is not None and \
+                name != self.__lftp_temp_file_suffix and \
+                name.endswith(self.__lftp_temp_file_suffix):
+            return name[:-len(self.__lftp_temp_file_suffix)]
+        return name
 
     @staticmethod
     def _lftp_status_file_size(status: str) -> int:
