@@ -36,7 +36,8 @@ RUN node node_modules/@angular/cli/bin/ng.js build --configuration=production --
 # Ubuntu 22.04 uses GLIBC 2.35 which causes runtime errors on older distros
 FROM python:3.11-slim-bullseye AS seedsyncarr_build_pyinstaller_env
 # Install build dependencies
-RUN apt-get update && apt-get install -y \
+RUN sed -i 's|http://deb.debian.org/debian-security|http://archive.debian.org/debian-security|g; s|http://deb.debian.org/debian|http://archive.debian.org/debian|g; /bullseye-updates/d' /etc/apt/sources.list && \
+    apt-get -o Acquire::Check-Valid-Until=false update && apt-get install -y \
     binutils \
     build-essential \
     libffi-dev \

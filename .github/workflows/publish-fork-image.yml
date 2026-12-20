@@ -3,6 +3,8 @@ name: Publish fork image
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,12 +12,12 @@ permissions:
   packages: write
 
 concurrency:
-  group: publish-fork-image
+  group: publish-fork-image-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,6 +30,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -41,7 +44,7 @@ jobs:
           file: src/docker/build/docker-image/Dockerfile
           target: seedsyncarr_run
           platforms: linux/amd64
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/dpilarsk/seedsyncarr:latest
             ghcr.io/dpilarsk/seedsyncarr:sha-${{ github.sha }}
