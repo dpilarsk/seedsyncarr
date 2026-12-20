@@ -130,6 +130,7 @@ class CompletionGate:
         self._clock = clock
         # code -> list snapshot; None = last fetch failed/overrun/refused; absent = never completed
         self._snapshots: Dict[str, Optional[List[QueueRecord]]] = {}
+        self._snapshot_received_at: Dict[str, float] = {}
         self._epoch: Dict[str, int] = {}
         self._snapshot_epoch: Dict[str, int] = {}
         self._fences: Dict[str, Dict[str, int]] = {}
@@ -241,6 +242,7 @@ class CompletionGate:
         for code in list(self._pending_fetch):
             self._client.abandon(code)
         self._snapshots.clear()
+        self._snapshot_received_at.clear()
         self._epoch.clear()
         self._snapshot_epoch.clear()
         self._fences.clear()
@@ -262,6 +264,7 @@ class CompletionGate:
                 self._record_failure(target, now)
                 return
             self._snapshots[code] = list(outcome.records)
+            self._snapshot_received_at[code] = now
             self._snapshot_epoch[code] = pending.epoch
             self._backoff_index[code] = 0
             self._in_backoff[code] = False
@@ -277,6 +280,7 @@ class CompletionGate:
     def _record_failure(self, target: ArrTarget, now: float):
         code = target.code
         self._snapshots[code] = None
+        self._snapshot_received_at.pop(code, None)
         self._in_backoff[code] = True
         idx = self._backoff_index.get(code, 0)
         delay = self.BACKOFF_STEPS_SECS[min(idx, len(self.BACKOFF_STEPS_SECS) - 1)]
@@ -417,6 +421,13 @@ class CompletionGate:
             return
         if previous is None:
             self.logger.info("Completion hold for '%s': %s", safe, self.label(verdict.reason))
+            if verdict.reason == "no_queue_entry":
+                for target in targets:
+                    snapshot = self._snapshots.get(target.code)
+                    received = self._snapshot_received_at.get(target.code)
+                    if snapshot is not None and received is not None:
+                        self.logger.debug("%s queue snapshot for '%s': %d records, %.1f seconds old",
+                                         target.label, safe, len(snapshot), max(0.0, self._clock() - received))
         elif previous != verdict.reason:
             self.logger.info("Completion hold reason changed for '%s': %s -> %s",
                              safe, self.label(previous), self.label(verdict.reason))
