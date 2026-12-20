@@ -1057,6 +1057,11 @@ class TestBackoffSonarrOnly(SonarrOnlyBase):
 # ---------------------------------------------------------------------------
 
 class TestHoldRegistry(GateTestBase):
+    def test_missing_entry_logs_snapshot_size_and_age(self):
+        _decide(self.gate, {ROOT: SIZE})
+        self.assertTrue(any("queue snapshot" in line and "0 records" in line
+                            and "seconds old" in line for line in self.debug()))
+
     def test_hold_start_logged_once_with_sanitized_name_and_label(self):
         name = "Evil\nName.mkv"
         _decide(self.gate, {name: 1})
