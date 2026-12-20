@@ -17,6 +17,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     scanner = SystemScanner(args.path)
+    scanner.add_exclude_name("@eaDir")
     if args.exclude_hidden:
         scanner.add_exclude_prefix(".")
     try:
