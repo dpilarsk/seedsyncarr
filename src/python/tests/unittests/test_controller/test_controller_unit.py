@@ -764,6 +764,23 @@ class TestControllerLifecycleReset(BaseControllerTestCase):
     def _absent_for(self, seconds):
         return time.time() - seconds
 
+    def test_regrab_becomes_eligible_without_another_filesystem_change(self):
+        from controller.model_builder import ModelBuilder
+        from system import SystemFile
+
+        builder = ModelBuilder()
+        self.pipeline._model_builder = builder
+        self.persist.downloaded_file_names.add("episode.mkv")
+        self.persist.imported_file_names.add("episode.mkv")
+        self.persist.absent_since["episode.mkv"] = self._absent_for(self.OLD)
+        builder.set_downloaded_files(self.persist.downloaded_file_names)
+        builder.set_remote_files([SystemFile("episode.mkv", 1000, False)])
+        self.pipeline.build_and_apply_model(self.ok_scan)
+        self.pipeline.build_and_apply_model(self.ok_scan)
+        episode = self.pipeline._model.get_file("episode.mkv")
+        self.assertEqual(ModelFile.State.DEFAULT, episode.state)
+        self.assertNotIn("episode.mkv", self.persist.downloaded_file_names)
+
     def test_regrab_after_long_absence_clears_tracking(self):
         self.persist.downloaded_file_names.add("file")
         self.persist.imported_file_names.add("file")
