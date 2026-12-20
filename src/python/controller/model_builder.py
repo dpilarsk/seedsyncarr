@@ -71,8 +71,9 @@ class ModelBuilder:
     def set_downloaded_files(self, downloaded_files: BoundedOrderedSet):
         prev_downloaded_files = self.__downloaded_files
         self.__downloaded_files = downloaded_files
-        # Invalidate the cache
-        if self.__downloaded_files != prev_downloaded_files:
+        # The pipeline resubmits the shared set after mutating it in place.
+        # Comparing that object to itself hides removals on re-grab.
+        if downloaded_files is prev_downloaded_files or downloaded_files != prev_downloaded_files:
             self.__cached_model = None
 
     def set_extract_statuses(self, extract_statuses: List[ExtractStatus]):
