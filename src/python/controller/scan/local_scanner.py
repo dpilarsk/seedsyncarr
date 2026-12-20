@@ -17,6 +17,7 @@ class LocalScanner(IScanner):
         # definition (see ExtractDispatch) and it would otherwise show up in the
         # UI as a root entry, the way .DS_Store and @eaDir already do.
         self.__scanner.add_exclude_prefix(Constants.EXTRACT_STAGING_DIR_NAME)
+        self.__scanner.add_exclude_name("@eaDir")
         if use_temp_file:
             self.__scanner.set_lftp_temp_suffix(Constants.LFTP_TEMP_FILE_SUFFIX)
         self.logger = logging.getLogger("LocalScanner")

@@ -145,6 +145,16 @@ class TestLocalScannerExcludesExtractStaging(unittest.TestCase):
         mock_scanner_cls.return_value.add_exclude_prefix.assert_called_once_with(
             Constants.EXTRACT_STAGING_DIR_NAME
         )
+        mock_scanner_cls.return_value.add_exclude_name.assert_called_once_with("@eaDir")
+
+    def test_synology_metadata_is_excluded_at_all_depths(self):
+        self._touch("@eaDir", "episode.mkv")
+        self._touch("release", "@eaDir", "episode.mkv")
+        self._touch("release", "episode.mkv")
+        scanner = LocalScanner(local_path=self.temp_dir, use_temp_file=False)
+        files, _, _ = scanner.scan()
+        self.assertEqual(["release"], [f.name for f in files])
+        self.assertEqual(["episode.mkv"], [f.name for f in files[0].children])
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ class SystemScanner:
         """
         self.path_to_scan = path_to_scan
         self.exclude_prefixes = []
+        self.exclude_names = set()
         self.exclude_suffixes = [SystemScanner.__LFTP_STATUS_FILE_SUFFIX]
         self.__lftp_temp_file_suffix = None
 
@@ -46,6 +47,10 @@ class SystemScanner:
         Exclude files that begin with the given prefix
         """
         self.exclude_prefixes.append(prefix)
+
+    def add_exclude_name(self, name: str):
+        """Exclude entries with this exact name at every depth."""
+        self.exclude_names.add(name)
 
     def add_exclude_suffix(self, suffix: str):
         """
@@ -161,7 +166,7 @@ class SystemScanner:
         # Files may get deleted while scanning, ignore the error
         for entry in os.scandir(path):
             # Skip excluded entries
-            skip = False
+            skip = entry.name in self.exclude_names
             for prefix in self.exclude_prefixes:
                 if entry.name.startswith(prefix):
                     skip = True
